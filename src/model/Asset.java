@@ -61,4 +61,16 @@ public class Asset {
         VIDEO,
         TEXT
     }
+    @Override
+    public String toString() {
+        return "Asset{" +
+                "id='" + id + '\'' +
+                ", projectId='" + projectId + '\'' +
+                ", type=" + type +
+                ", name='" + name + '\'' +
+                ", sourcePath='" + sourcePath + '\'' +
+                ", metadataSummary='" + metadataSummary + '\'' +
+                ", previewInfo='" + previewInfo + '\'' +
+                '}';
+    }
 }
