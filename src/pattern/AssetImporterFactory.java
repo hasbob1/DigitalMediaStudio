@@ -1,0 +1,27 @@
+package pattern;
+
+import java.util.List;
+
+public class AssetImporterFactory {
+    private final List<AssetImporter> importers;
+
+    public AssetImporterFactory() {
+        this.importers = List.of(
+                new ImageImporter(),
+                new AudioImporter(),
+                new VideoImporter(),
+                new TextImporter()
+        );
+    }
+
+    public AssetImporter getImporterForExtension(String extension) {
+        if (extension == null || extension.isBlank()) {
+            throw new IllegalArgumentException("Missing file extension.");
+        }
+        String cleanExt = extension.toLowerCase();
+        return importers.stream()
+                .filter(importer -> importer.supportsExtension(cleanExt))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported asset extension: " + cleanExt));
+    }
+}
