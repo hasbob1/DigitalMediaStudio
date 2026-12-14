@@ -23,11 +23,13 @@ public class WorkspaceFrame extends JFrame {
     private static final Color BORDER_COLOR = new Color(60, 65, 80);
 
     private final ProjectService projectService;
-
-    // Review services
+    // Review services - Member 5
     private final ReviewService reviewService;
     private final ReviewOperations reviewOperations;
 
+    // Editing services - Main
+    private final AssetImportService assetService;
+    private final EditService editService;
     private final DefaultTableModel tableModel;
     private final JTable projectTable;
     private final JLabel activeProjectLabel;
@@ -36,7 +38,6 @@ public class WorkspaceFrame extends JFrame {
     public WorkspaceFrame(ProjectService projectService) {
 
         this.projectService = projectService;
-
         // Initialize Review Backend
         this.reviewService = new ReviewService(projectService);
 
@@ -46,6 +47,9 @@ public class WorkspaceFrame extends JFrame {
                 projectService
         );
 
+        // Initialize Editing Backend
+        this.assetService = new AssetImportService(projectService);
+        this.editService = new EditService(assetService::getAsset);
         applyDarkDialogTheme();
 
         setTitle("STUDIO PRO | Digital Media Editing & Publishing Studio");
@@ -157,6 +161,14 @@ public class WorkspaceFrame extends JFrame {
         sessionBox.add(userCombo);
         sessionBox.add(checkSingletonBtn);
 
+        // Editing Tools Button
+        JButton editBtn = createStyledButton(
+                "Editing Tools",
+                ACCENT_PURPLE,
+                Color.WHITE
+        );
+        editBtn.addActionListener(e -> openEditingTools());
+        sessionBox.add(editBtn);
         headerPanel.add(sessionBox, BorderLayout.EAST);
 
         activeProjectLabel = new JLabel();
@@ -344,6 +356,36 @@ public class WorkspaceFrame extends JFrame {
         refreshTable();
         updateStatusHeader();
     }
+    // -----------------------------------------
+    // OPEN EDITING TOOLS
+    // -----------------------------------------
+
+    private void openEditingTools() {
+        Project active = ProjectSessionManager.getInstance().getActiveProject();
+
+        if (active == null) {
+            JOptionPane.showMessageDialog(this, "Open a project first.");
+            return;
+        }
+
+        JDialog dialog = new JDialog(
+                this,
+                "Editing Tools - " + active.getTitle(),
+                true
+        );
+
+        dialog.setContentPane(
+                new EditingPanel(
+                        active.getProjectId(),
+                        assetService,
+                        editService
+                )
+        );
+
+        dialog.setSize(760, 460);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
 
     // -----------------------------------------
     // BUTTON STYLE
@@ -353,7 +395,6 @@ public class WorkspaceFrame extends JFrame {
             String text,
             Color bg,
             Color fg) {
-
         JButton btn = new JButton(text);
 
         btn.setFont(
