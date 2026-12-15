@@ -1,8 +1,13 @@
 package service;
 
 import model.*;
-import pattern.BaseMediaProcessor;
-import pattern.MediaProcessor;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 import java.util.HashMap;
 import java.util.List;

@@ -1,4 +1,11 @@
-package pattern;
+package pattern.singleton;
+
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 import model.Project;
 import model.User;

@@ -3,7 +3,13 @@ package ui;
 import model.Asset;
 import model.Project;
 import model.ProjectVisibility;
-import pattern.ProjectSessionManager;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 import service.AssetImportService;
 import service.ProjectService;
 

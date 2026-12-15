@@ -1,4 +1,11 @@
-package pattern;
+package pattern.adapter;
+
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 public class LegacySampleReader {
     public String inspectFile(String rawPath) {

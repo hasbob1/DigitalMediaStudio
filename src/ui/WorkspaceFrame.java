@@ -1,8 +1,17 @@
 
 package ui;
 
+import pattern.facade.*;
+import pattern.observer.*;
+
 import model.*;
-import pattern.*;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 import service.*;
 
 import javax.swing.*;
@@ -11,7 +20,7 @@ import javax.swing.table.*;
 import java.awt.*;
 
 import java.util.List;
-public class WorkspaceFrame extends JFrame {
+public class WorkspaceFrame extends JFrame implements ProjectObserver {
 
     private static final Color BG_DARK = new Color(22, 24, 30);
     private static final Color PANEL_DARK = new Color(32, 35, 44);
@@ -22,7 +31,9 @@ public class WorkspaceFrame extends JFrame {
     private static final Color TEXT_PRIMARY = new Color(242, 244, 248);
     private static final Color TEXT_MUTED = new Color(158, 166, 184);
     private static final Color BORDER_COLOR = new Color(60, 65, 80);
-
+    private final service.ExportService exportService = new service.ExportService();
+    private final StudioEventManager eventManager = new StudioEventManager();
+    private final StudioWorkflowFacade studioFacade;
     private final ProjectService projectService;
     // Review services - Member 5
     private final ReviewService reviewService;
@@ -53,6 +64,8 @@ public class WorkspaceFrame extends JFrame {
         // Initialize Editing Backend
         this.assetService = new AssetImportService(projectService);
         this.editService = new EditService(assetService::getAsset);
+        this.eventManager.attach(this);
+        this.studioFacade = new StudioWorkflowFacade(projectService, assetImportService, exportService, eventManager);
         applyDarkDialogTheme();
 
         setTitle("STUDIO PRO | Digital Media Editing & Publishing Studio");
@@ -285,7 +298,7 @@ public class WorkspaceFrame extends JFrame {
         // -----------------------------------------
 
         JPanel bottomPanel = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 8, 10)
+                new GridLayout(2, 5, 8, 6)
         );
 
         bottomPanel.setBackground(PANEL_DARK);
@@ -344,6 +357,7 @@ public class WorkspaceFrame extends JFrame {
                 ACCENT_PURPLE,
                 Color.WHITE
         );
+
         reviewBtn.addActionListener(e -> handleReview());
 
         bottomPanel.add(newBtn);
@@ -357,6 +371,22 @@ public class WorkspaceFrame extends JFrame {
         importAssetBtn.addActionListener(e -> handleImportAsset());
         bottomPanel.add(importAssetBtn);
         bottomPanel.add(reviewBtn);
+
+        JButton exportBtn = createStyledButton(
+                "Export",
+                ACCENT_TEAL,
+                Color.WHITE
+        );
+        exportBtn.addActionListener(e -> handleExport());
+        bottomPanel.add(exportBtn);
+
+        JButton facadeBtn = createStyledButton(
+                "Quick Social (Facade)",
+                ACCENT_BLUE,
+                Color.WHITE
+        );
+        facadeBtn.addActionListener(e -> handleQuickFacade());
+        bottomPanel.add(facadeBtn);
 
         root.add(bottomPanel, BorderLayout.SOUTH);
 
@@ -849,7 +879,7 @@ public class WorkspaceFrame extends JFrame {
                         "Import Error", JOptionPane.ERROR_MESSAGE);
             }
         }
-
+    }
     // -----------------------------------------
     // OPEN REVIEW PANEL
     // -----------------------------------------
@@ -878,5 +908,64 @@ public class WorkspaceFrame extends JFrame {
         // Refresh after closing Review Panel
         refreshTable();
         showSelectedDetails();
+    }
+
+    // -----------------------------------------
+    // OPEN EXPORT PANEL
+    // -----------------------------------------
+
+    private void handleExport() {
+
+        Project selected = getSelectedProject();
+
+        if (selected == null) {
+            return;
+        }
+
+        ExportPanel exportPanel = new ExportPanel(
+                this,
+                selected,
+                exportService,
+                () -> {
+                    refreshTable();
+                    showSelectedDetails();
+                }
+        );
+
+        exportPanel.setVisible(true);
+
+        refreshTable();
+        showSelectedDetails();
+        eventManager.notifyObservers("EXPORT_UPDATED", selected, "Export panel closed for " + selected.getTitle());
+    }
+
+    // -----------------------------------------
+    // FACADE + OBSERVER BONUS WORKFLOW
+    // -----------------------------------------
+
+    private void handleQuickFacade() {
+        Project selected = getSelectedProject();
+        if (selected == null) {
+            return;
+        }
+        try {
+            String result = studioFacade.quickPackageForSocial(selected);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Facade Workflow Executed & Observers Notified!\n\n" + result,
+                    "Facade + Observer Bonus",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    @Override
+    public void onProjectEvent(String eventType, Project project, String message) {
+        refreshTable();
+        updateStatusHeader();
+        showSelectedDetails();
+        detailsArea.append("\n[OBSERVER EVENT: " + eventType + "]\n -> " + message + "\n");
     }
 }

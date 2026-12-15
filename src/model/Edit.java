@@ -1,6 +1,12 @@
 package model;
 
-import pattern.*;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 public interface Edit {
     MediaProcessor wrap(MediaProcessor processor);

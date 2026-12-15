@@ -3,7 +3,13 @@ package service;
 
 import model.*;
 import java.util.*;
-import pattern.ProjectSessionManager;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 /*
  * ReviewService

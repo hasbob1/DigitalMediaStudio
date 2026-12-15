@@ -2,13 +2,13 @@ package service;
 
 import model.Asset;
 import model.Project;
-import pattern.AssetImporter;
-import pattern.AssetImporterFactory;
-import pattern.LegacySampleReader;
-import pattern.MediaAssetReader;
-import pattern.ProjectSessionManager;
-import pattern.SampleReaderAdapter;
-import pattern.*;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 import java.nio.file.Path;
 import java.util.ArrayList;

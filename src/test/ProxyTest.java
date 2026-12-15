@@ -3,7 +3,13 @@ package test;
 
 import model.*;
 import service.*;
-import pattern.*;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 /*
  * ProxyTest

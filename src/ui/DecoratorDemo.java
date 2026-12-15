@@ -2,7 +2,13 @@ package ui;
 
 import model.Asset;
 import model.MediaState;
-import pattern.*;
+import pattern.singleton.*;
+import pattern.prototype.*;
+import pattern.factory.*;
+import pattern.adapter.*;
+import pattern.decorator.*;
+import pattern.proxy.*;
+import pattern.strategy.*;
 
 public class DecoratorDemo {
     public static void main(String[] args) {
