@@ -9,6 +9,7 @@ import javax.swing.border.*;
 import javax.swing.table.*;
 import java.awt.*;
 
+import java.util.List;
 public class WorkspaceFrame extends JFrame {
     private static final Color BG_DARK = new Color(22, 24, 30);
     private static final Color PANEL_DARK = new Color(32, 35, 44);
@@ -25,9 +26,11 @@ public class WorkspaceFrame extends JFrame {
     private final JTable projectTable;
     private final JLabel activeProjectLabel;
     private final JTextArea detailsArea;
+    private final AssetImportService assetImportService;
 
     public WorkspaceFrame(ProjectService projectService) {
         this.projectService = projectService;
+        this.assetImportService = new AssetImportService(projectService);//R
         applyDarkDialogTheme();
 
         setTitle("STUDIO PRO  |  Digital Media Editing & Publishing Studio");
@@ -188,6 +191,11 @@ public class WorkspaceFrame extends JFrame {
         bottomPanel.add(setActiveBtn);
         bottomPanel.add(visBtn);
         bottomPanel.add(verBtn);
+        //razan
+        JButton importAssetBtn = createStyledButton("+ Import Asset", ACCENT_BLUE, Color.WHITE);
+        importAssetBtn.addActionListener(e -> handleImportAsset());
+        bottomPanel.add(importAssetBtn);
+
         root.add(bottomPanel, BorderLayout.SOUTH);
 
         refreshTable();
@@ -291,6 +299,20 @@ public class WorkspaceFrame extends JFrame {
                 sb.append(" > ").append(layer).append("\n");
             }
         }
+        //razan
+        sb.append("\nIMPORTED ASSETS\n");
+        sb.append("-------------------------------\n");
+        List<Asset> assets = assetImportService.listAssets(p.getProjectId());
+        if (assets.isEmpty()) {
+            sb.append(" (No assets imported yet)\n");
+        } else {
+            for (Asset a : assets) {
+                sb.append(" [").append(a.getType()).append("] ").append(a.getName())
+                        .append(" (").append(a.getId()).append(")\n")
+                        .append("   Meta   : ").append(a.getMetadataSummary()).append("\n")
+                        .append("   Preview: ").append(a.getPreviewInfo()).append("\n");
+            }
+        }
         detailsArea.setText(sb.toString());
     }
 
@@ -367,6 +389,38 @@ public class WorkspaceFrame extends JFrame {
                 projectService.addNewVersion(selected.getProjectId(), "v" + nextNum + ".0", notes.trim());
                 refreshTable();
                 showSelectedDetails();
+            }
+        }
+    }
+    //razan
+    private void handleImportAsset() {
+        Project target = getSelectedProject();
+        if (target == null) {
+            target = ProjectSessionManager.getInstance().getActiveProject();
+        }
+        if (target == null) {
+            JOptionPane.showMessageDialog(this, "Please select or open a project first.");
+            return;
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Import Asset into: " + target.getTitle());
+        int result = chooser.showOpenDialog(this);
+        if (result == JFileChooser.APPROVE_OPTION && chooser.getSelectedFile() != null) {
+            try {
+                Asset imported = assetImportService.importAsset(
+                        target.getProjectId(),
+                        chooser.getSelectedFile().getAbsolutePath()
+                );
+                showSelectedDetails();
+                JOptionPane.showMessageDialog(this,
+                        "Imported [" + imported.getType() + "] -> " + imported.getName() +
+                                "\nMetadata: " + imported.getMetadataSummary(),
+                        "Asset Imported", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this,
+                        "Import failed: " + ex.getMessage(),
+                        "Import Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
