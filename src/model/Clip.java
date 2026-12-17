@@ -2,18 +2,23 @@
 package model;
 
 import java.util.UUID;
+import pattern.bridge.Renderer;
 
-public class Clip {
+public abstract class Clip {
 
     private final String id;
     private final String assetId;
     private final Asset.AssetType type;
+
     private double startTime;
     private double sourceOffset;
     private double duration;
 
-    public Clip(String assetId, Asset.AssetType type,
-                double startTime, double duration) {
+    protected Renderer renderer;
+
+    protected Clip(String assetId, Asset.AssetType type,
+                   double startTime, double duration,
+                   Renderer renderer) {
 
         if (assetId == null || assetId.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -34,6 +39,7 @@ public class Clip {
 
         setStartTime(startTime);
         setDuration(duration);
+        setRenderer(renderer);
     }
 
     public String getId() {
@@ -67,7 +73,8 @@ public class Clip {
     }
 
     public void setSourceOffset(double sourceOffset) {
-        if (!Double.isFinite(sourceOffset) || sourceOffset < 0) {
+        if (!Double.isFinite(sourceOffset)
+                || sourceOffset < 0) {
             throw new IllegalArgumentException(
                 "Source offset must be finite and non-negative."
             );
@@ -93,4 +100,20 @@ public class Clip {
     public double getEndTime() {
         return startTime + duration;
     }
+
+    public Renderer getRenderer() {
+        return renderer;
+    }
+
+    public void setRenderer(Renderer renderer) {
+        if (renderer == null) {
+            throw new IllegalArgumentException(
+                "Renderer cannot be null."
+            );
+        }
+
+        this.renderer = renderer;
+    }
+
+    public abstract String render();
 }
