@@ -195,7 +195,19 @@ this.editService = new EditService(compositionService);
         );
         editBtn.addActionListener(e -> openEditingTools());
         sessionBox.add(editBtn);
-        headerPanel.add(sessionBox, BorderLayout.EAST);
+
+        // Timeline & Composition - Member 3
+        JButton timelineBtn = createStyledButton(
+        "Timeline",
+        ACCENT_TEAL,
+        Color.WHITE
+);
+
+        timelineBtn.addActionListener(
+        e -> openTimeline());
+
+        sessionBox.add(timelineBtn);
+         headerPanel.add(sessionBox, BorderLayout.EAST);
 
         activeProjectLabel = new JLabel();
         activeProjectLabel.setFont(
@@ -437,6 +449,56 @@ this.editService = new EditService(compositionService);
         refreshTable();
         showSelectedDetails();
     }
+    // -----------------------------------------
+// OPEN TIMELINE & COMPOSITION - MEMBER 3
+// -----------------------------------------
+
+private void openTimeline() {
+
+    Project active =
+            ProjectSessionManager.getInstance()
+                    .getActiveProject();
+
+    if (active == null) {
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Open a project first.");
+
+        return;
+    }
+
+    JDialog dialog = new JDialog(
+            this,
+            "Timeline & Composition - "
+                    + active.getTitle(),
+            true
+    );
+
+    dialog.setContentPane(
+            new TimelinePanel(
+                    active.getProjectId(),
+                    assetImportService,
+                    compositionService
+            )
+    );
+
+    dialog.setSize(1050, 700);
+
+    dialog.setMinimumSize(
+            new Dimension(850, 550));
+
+    dialog.setDefaultCloseOperation(
+            JDialog.DISPOSE_ON_CLOSE);
+
+    dialog.setLocationRelativeTo(this);
+
+    dialog.setVisible(true);
+
+    refreshTable();
+
+    showSelectedDetails();
+}
 
     // -----------------------------------------
     // BUTTON STYLE
