@@ -40,7 +40,9 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
     private final ReviewOperations reviewOperations;
 
     // Editing services - Main
+   // Shared editing and timeline services
     private final AssetImportService assetService;
+    private final CompositionService compositionService;
     private final EditService editService;
     private final DefaultTableModel tableModel;
     private final JTable projectTable;
@@ -62,8 +64,16 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
         );
 
         // Initialize Editing Backend
-        this.assetService = new AssetImportService(projectService);
-        this.editService = new EditService(assetService::getAsset);
+        // Share the existing asset import service
+      this.assetService = this.assetImportService;
+
+// Initialize timeline backend
+       this.compositionService = new CompositionService(
+        projectService,
+        assetImportService);
+
+
+this.editService = new EditService(compositionService);
         this.eventManager.attach(this);
         this.studioFacade = new StudioWorkflowFacade(projectService, assetImportService, exportService, eventManager);
         applyDarkDialogTheme();
@@ -412,16 +422,20 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
         );
 
         dialog.setContentPane(
-                new EditingPanel(
-                        active.getProjectId(),
-                        assetService,
-                        editService
-                )
-        );
+        new EditingPanel(
+                active.getProjectId(),
+                assetService,
+                compositionService,
+                editService
+        )
+);
 
         dialog.setSize(760, 460);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
+
+        refreshTable();
+        showSelectedDetails();
     }
 
     // -----------------------------------------

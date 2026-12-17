@@ -558,6 +558,27 @@ public class CompositionService implements ClipLookup {
     // ==========================================
     // 11. MEMBER 4 INTEGRATION
     // ==========================================
+public List<Clip> listClips(String projectId) {
+
+    Composition composition = getComposition(projectId);
+
+    List<Clip> clips = new ArrayList<>();
+
+    for (Scene scene : composition.getScenes()) {
+
+        for (Track track : scene.getTracks()) {
+
+            for (Layer layer : track.getLayers()) {
+
+                clips.addAll(layer.getClips());
+            }
+        }
+    }
+
+    return List.copyOf(clips);
+}
+
+
 
     @Override
     public Asset findAsset(String clipId) {

@@ -6,35 +6,48 @@ import model.MediaState;
 import service.AssetImportService;
 import service.EditService;
 
+import model.Clip;
+import model.Scene;
+import model.Track;
+import model.Layer;
+import service.CompositionService;
+
 import javax.swing.*;
 import java.awt.*;
 
 public class EditingPanel extends JPanel {
     private static final Color BACKGROUND = new Color(32, 35, 44);
 
-    private final String projectId;
-    private final AssetImportService assetService;
-    private final EditService editService;
+   private final String projectId;
+   private final AssetImportService assetService;
+   private final CompositionService compositionService;
+   private final EditService editService;
 
-    private final JComboBox<String> assetCombo = new JComboBox<>();
+    private final JComboBox<String> clipCombo = new JComboBox<>();
     private final DefaultListModel<String> effects = new DefaultListModel<>();
     private final JTextArea preview = new JTextArea();
 
-    public EditingPanel(String projectId, AssetImportService assetService, EditService editService) {
-        this.projectId = projectId;
-        this.assetService = assetService;
-        this.editService = editService;
+    public EditingPanel(
+        String projectId,
+        AssetImportService assetService,
+        CompositionService compositionService,
+        EditService editService) {
+
+    this.projectId = projectId;
+    this.assetService = assetService;
+    this.compositionService = compositionService;
+    this.editService = editService;
 
         setLayout(new BorderLayout(10, 10));
         setBackground(BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JPanel top = row();
-        JLabel label = new JLabel("Asset:");
+        JLabel label = new JLabel("Timeline Clip:");
         label.setForeground(Color.WHITE);
         top.add(label);
-        top.add(assetCombo);
-        top.add(button("Import Samples", this::importSamples));
+        top.add(clipCombo);
+        top.add(button("Create Sample Clips", this::importSamples));
         add(top, BorderLayout.NORTH);
 
         preview.setEditable(false);
@@ -55,8 +68,8 @@ public class EditingPanel extends JPanel {
         tools.add(button("Redo", () -> { editService.redo(projectId); refresh(); }));
         add(tools, BorderLayout.SOUTH);
 
-        assetCombo.addActionListener(e -> refresh());
-        loadAssets();
+        clipCombo.addActionListener(e -> refresh());
+        loadClips();
     }
 
     private JPanel row() {
@@ -78,24 +91,93 @@ public class EditingPanel extends JPanel {
     }
 
     private void importSamples() {
-        if (assetCombo.getItemCount() > 0) return;
-        for (String file : new String[]{"assets/banner.png", "assets/voiceover.mp3",
-                "assets/intro.mp4", "assets/script.txt"}) {
-            assetService.importAsset(projectId, file);
-        }
-        loadAssets();
+
+    if (!compositionService.listClips(projectId).isEmpty()) {
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Timeline clips already exist.");
+
+        return;
     }
 
-    private void loadAssets() {
-        assetCombo.removeAllItems();
-        for (Asset asset : assetService.listAssets(projectId)) {
-            assetCombo.addItem(asset.getId() + " - " + asset.getName());
+    try {
+
+        String[] files = {
+                "assets/banner.png",
+                "assets/voiceover.mp3",
+                "assets/intro.mp4",
+                "assets/script.txt"
+        };
+
+        Scene scene = compositionService.addScene(
+                projectId, "Editing Demo Scene");
+
+        Track track = compositionService.addTrack(
+                projectId,
+                scene.getId(),
+                "Sample Media Track");
+
+        Layer layer = compositionService.addLayer(
+                projectId,
+                track.getId(),
+                "Sample Clips");
+
+        double startTime = 0;
+
+        for (String file : files) {
+
+            Asset asset = assetService.importAsset(
+                    projectId, file);
+
+            compositionService.addClip(
+                    projectId,
+                    layer.getId(),
+                    asset.getId(),
+                    startTime,
+                    5);
+
+            startTime += 5;
         }
-        refresh();
+
+    } catch (Exception e) {
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Sample import failed: " + e.getMessage(),
+                "Import Error",
+                JOptionPane.ERROR_MESSAGE);
+
+    } finally {
+
+        loadClips();
     }
+}
+
+   private void loadClips() {
+
+    clipCombo.removeAllItems();
+
+    for (Clip clip : compositionService.listClips(projectId)) {
+
+        Asset asset = assetService.getAsset(clip.getAssetId());
+
+        if (asset != null) {
+
+            clipCombo.addItem(
+                    clip.getId()
+                    + " - "
+                    + asset.getName()
+                    + " [" + clip.getStartTime()
+                    + "s - " + clip.getEndTime() + "s]");
+        }
+    }
+
+    refresh();
+}
 
     private String selectedId() {
-        String item = (String) assetCombo.getSelectedItem();
+        String item = (String) clipCombo.getSelectedItem();
         return item == null ? null : item.split(" - ")[0];
     }
 
@@ -128,7 +210,9 @@ public class EditingPanel extends JPanel {
     private void apply(Edit edit) {
         String id = selectedId();
         if (id == null) {
-            JOptionPane.showMessageDialog(this, "Import and select an asset first.");
+            JOptionPane.showMessageDialog(
+        this,
+        "Add and select a timeline clip first.");
             return;
         }
         try {
