@@ -81,6 +81,8 @@ public class TimelinePanel extends JPanel {
     private final JLabel statusLabel =
             new JLabel("Ready");
 
+    private final TimelineCanvas timelineCanvas;
+
     // =========================================
     // 4. CONSTRUCTOR
     // =========================================
@@ -93,6 +95,11 @@ public class TimelinePanel extends JPanel {
         this.projectId = projectId;
         this.assetService = assetService;
         this.compositionService = compositionService;
+
+        this.timelineCanvas = new TimelineCanvas(
+        projectId,
+        assetService,
+        compositionService);
 
         setLayout(new BorderLayout(12, 12));
 
@@ -124,7 +131,7 @@ topSection.add(
 
         add(topSection, BorderLayout.NORTH);
 
-        add(createMainContent(), BorderLayout.CENTER);
+        add(createTimelineContent(), BorderLayout.CENTER);
 
         add(createStatusBar(), BorderLayout.SOUTH);
 
@@ -402,6 +409,35 @@ if (splitPane.getUI()
 return splitPane;
     }
 
+    private JSplitPane createTimelineContent() {
+
+    JScrollPane timelineScroll =
+            new JScrollPane(timelineCanvas);
+
+    timelineScroll.setBorder(
+            createCardBorder("Graphical Timeline"));
+
+    timelineScroll.getViewport()
+            .setBackground(BG_DARK);
+
+    JSplitPane content = new JSplitPane(
+            JSplitPane.VERTICAL_SPLIT,
+            createMainContent(),
+            timelineScroll);
+
+    content.setResizeWeight(0.65);
+
+    content.setDividerLocation(300);
+
+    content.setDividerSize(8);
+
+    content.setBackground(BG_DARK);
+
+    content.setBorder(null);
+
+    return content;
+}
+
     // =========================================
     // 7. STATUS BAR
     // =========================================
@@ -534,6 +570,8 @@ return splitPane;
                 + " | Tracks: " + trackCount
                 + " | Layers: " + layerCount
                 + " | Clips: " + clipCount);
+
+                timelineCanvas.refreshTimeline();
     }
 
     // =========================================
