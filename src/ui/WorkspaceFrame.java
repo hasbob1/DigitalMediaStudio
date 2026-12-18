@@ -139,15 +139,18 @@ this.editService = new EditService(compositionService);
         userCombo.setForeground(TEXT_PRIMARY);
 
         userCombo.addActionListener(e -> {
-            User selected = (User) userCombo.getSelectedItem();
-
-            if (selected != null) {
-                ProjectSessionManager.getInstance()
-                        .setCurrentUser(selected);
-
-                updateStatusHeader();
+        User selected = (User) userCombo.getSelectedItem();
+        if (selected != null) {
+            ProjectSessionManager.getInstance().setCurrentUser(selected);
+            Project active = ProjectSessionManager.getInstance().getActiveProject();
+            if (active != null && !canView(active)) {
+                ProjectSessionManager.getInstance().setActiveProject(null);
             }
-        });
+            refreshTable();
+            showSelectedDetails();
+            updateStatusHeader();
+        }
+    });
 
         JButton checkSingletonBtn = createStyledButton(
                 "Verify Singleton",
@@ -569,12 +572,24 @@ private void openTimeline() {
     // REFRESH PROJECT TABLE
     // -----------------------------------------
 
-    private void refreshTable() {
+    private boolean canView(Project p) {
+        if (p == null) {
+            return false;
+        }
+        if (p.getVisibility() != ProjectVisibility.PRIVATE) {
+            return true;
+        }
+        User current = ProjectSessionManager.getInstance().getCurrentUser();
+        return current != null && current.getUserId().equals(p.getOwnerId());
+    }
 
+    private void refreshTable() {
         tableModel.setRowCount(0);
 
         for (Project p : projectService.listAllProjects()) {
-
+            if (!canView(p)) {
+                continue;
+            }
             tableModel.addRow(new Object[]{
                     p.getProjectId(),
                     p.getTitle(),
@@ -588,8 +603,9 @@ private void openTimeline() {
 
         if (tableModel.getRowCount() > 0 &&
                 projectTable.getSelectedRow() == -1) {
-
             projectTable.setRowSelectionInterval(0, 0);
+        } else if (tableModel.getRowCount() == 0) {
+            detailsArea.setText("No visible projects for the current account.");
         }
     }
 
@@ -851,14 +867,18 @@ private void openTimeline() {
     // -----------------------------------------
 
     private void handleSetActive() {
-
         Project selected = getSelectedProject();
-
         if (selected != null) {
-
-            ProjectSessionManager.getInstance()
-                    .setActiveProject(selected);
-
+            if (!canView(selected)) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Access Denied: This project is PRIVATE to owner " + selected.getOwnerId() + ".",
+                        "Private Project",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
+            ProjectSessionManager.getInstance().setActiveProject(selected);
             updateStatusHeader();
         }
     }
@@ -868,11 +888,18 @@ private void openTimeline() {
     // -----------------------------------------
 
     private void handleChangeVisibility() {
-
         Project selected = getSelectedProject();
-
         if (selected != null) {
-
+            User current = ProjectSessionManager.getInstance().getCurrentUser();
+            if (current == null || !current.getUserId().equals(selected.getOwnerId())) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Only the owner (" + selected.getOwnerId() + ") can change this project's visibility.",
+                        "Permission Denied",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
             ProjectVisibility vis =
                     (ProjectVisibility) JOptionPane.showInputDialog(
                             this,
@@ -883,11 +910,8 @@ private void openTimeline() {
                             ProjectVisibility.values(),
                             selected.getVisibility()
                     );
-
             if (vis != null) {
-
                 selected.setVisibility(vis);
-
                 refreshTable();
                 showSelectedDetails();
             }
