@@ -10,6 +10,10 @@ import model.Layer;
 import service.AssetImportService;
 import service.CompositionService;
 
+import pattern.bridge.Renderer;
+import pattern.bridge.MockRenderer;
+import pattern.bridge.PreviewRenderer;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -117,13 +121,15 @@ public class TimelinePanel extends JPanel {
         BorderLayout.NORTH);
 
         JPanel toolbars = new JPanel(
-        new GridLayout(2, 1, 0, 4));
+        new GridLayout(3, 1, 0, 4));
 
 toolbars.setOpaque(false);
 
 toolbars.add(createToolbar());
 
 toolbars.add(createTimingToolbar());
+
+toolbars.add(createRenderingToolbar());
 
 topSection.add(
         toolbars,
@@ -294,6 +300,49 @@ private JPanel createTimingToolbar() {
     toolbar.add(layerUpButton);
     toolbar.add(layerDownButton);
     toolbar.add(toggleLayerButton);
+
+    return toolbar;
+}
+private JPanel createRenderingToolbar() {
+
+    JPanel toolbar = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 8, 8));
+
+    toolbar.setBackground(PANEL_DARK);
+
+    toolbar.setBorder(
+            new LineBorder(BORDER_COLOR, 1, true));
+
+    JButton mockButton = createButton(
+            "Use Mock Renderer", ACCENT_PURPLE);
+
+    JButton previewButton = createButton(
+            "Use Preview Renderer", ACCENT_PURPLE);
+
+    JButton renderClipButton = createButton(
+            "Render Clip", ACCENT_TEAL);
+
+    JButton renderCompositionButton = createButton(
+            "Render Composition", ACCENT_TEAL);
+
+    mockButton.addActionListener(
+            e -> handleSetRenderer(
+                    new MockRenderer()));
+
+    previewButton.addActionListener(
+            e -> handleSetRenderer(
+                    new PreviewRenderer()));
+
+    renderClipButton.addActionListener(
+            e -> handleRenderClip());
+
+    renderCompositionButton.addActionListener(
+            e -> handleRenderComposition());
+
+    toolbar.add(mockButton);
+    toolbar.add(previewButton);
+    toolbar.add(renderClipButton);
+    toolbar.add(renderCompositionButton);
 
     return toolbar;
 }
@@ -1353,7 +1402,151 @@ private void handleMoveClip() {
     }
 }
 
+private void handleSetRenderer(Renderer renderer) {
 
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Clip clip)) {
+
+        showError("Select a clip first.");
+        return;
+    }
+
+    try {
+
+        compositionService.setClipRenderer(
+                projectId,
+                clip.getId(),
+                renderer);
+
+        refreshAndSelect(clip);
+
+        statusLabel.setText(
+                "Renderer changed to "
+                + renderer.getClass().getSimpleName());
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+private void handleRenderClip() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Clip clip)) {
+
+        showError("Select a clip first.");
+        return;
+    }
+
+    try {
+
+        String output =
+                compositionService.renderClip(
+                        projectId,
+                        clip.getId());
+
+        showRenderOutput(
+                "Clip Rendering Result",
+                output);
+
+        statusLabel.setText(
+                "Clip rendering request completed.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+private void handleRenderComposition() {
+
+    try {
+
+        List<String> results =
+                compositionService.renderComposition(
+                        projectId);
+
+        if (results.isEmpty()) {
+
+            showRenderOutput(
+                    "Composition Rendering Result",
+                    "No enabled clips to render.");
+
+            return;
+        }
+
+        StringBuilder output = new StringBuilder();
+
+        output.append("COMPOSITION RENDERING\n");
+        output.append("==============================\n\n");
+
+        output.append("Project ID: ")
+                .append(projectId)
+                .append("\n");
+
+        output.append("Rendered clips: ")
+                .append(results.size())
+                .append("\n\n");
+
+        for (int i = 0; i < results.size(); i++) {
+
+            output.append("CLIP ")
+                    .append(i + 1)
+                    .append("\n");
+
+            output.append("------------------------------\n");
+
+            output.append(results.get(i))
+                    .append("\n\n");
+        }
+
+        showRenderOutput(
+                "Composition Rendering Result",
+                output.toString());
+
+        statusLabel.setText(
+                "Rendered " + results.size()
+                + " enabled clips.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+private void showRenderOutput(
+        String title,
+        String output) {
+
+    JTextArea outputArea = new JTextArea(
+            output, 18, 55);
+
+    outputArea.setEditable(false);
+
+    outputArea.setBackground(PANEL_DARK);
+
+    outputArea.setForeground(TEXT_PRIMARY);
+
+    outputArea.setFont(
+            new Font("Consolas", Font.PLAIN, 13));
+
+    outputArea.setBorder(
+            new EmptyBorder(10, 10, 10, 10));
+
+    outputArea.setCaretPosition(0);
+
+    JScrollPane scrollPane =
+            new JScrollPane(outputArea);
+
+    JOptionPane.showMessageDialog(
+            this,
+            scrollPane,
+            title,
+            JOptionPane.INFORMATION_MESSAGE);
+}
 
 private void showError(String message) {
 
