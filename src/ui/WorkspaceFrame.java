@@ -40,7 +40,9 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
     private final ReviewOperations reviewOperations;
 
     // Editing services - Main
+   // Shared editing and timeline services
     private final AssetImportService assetService;
+    private final CompositionService compositionService;
     private final EditService editService;
     private final DefaultTableModel tableModel;
     private final JTable projectTable;
@@ -62,8 +64,16 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
         );
 
         // Initialize Editing Backend
-        this.assetService = new AssetImportService(projectService);
-        this.editService = new EditService(assetService::getAsset);
+        // Share the existing asset import service
+      this.assetService = this.assetImportService;
+
+// Initialize timeline backend
+       this.compositionService = new CompositionService(
+        projectService,
+        assetImportService);
+
+
+this.editService = new EditService(compositionService);
         this.eventManager.attach(this);
         this.studioFacade = new StudioWorkflowFacade(projectService, assetImportService, exportService, eventManager);
         applyDarkDialogTheme();
@@ -185,7 +195,19 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
         );
         editBtn.addActionListener(e -> openEditingTools());
         sessionBox.add(editBtn);
-        headerPanel.add(sessionBox, BorderLayout.EAST);
+
+        // Timeline & Composition - Member 3
+        JButton timelineBtn = createStyledButton(
+        "Timeline",
+        ACCENT_TEAL,
+        Color.WHITE
+);
+
+        timelineBtn.addActionListener(
+        e -> openTimeline());
+
+        sessionBox.add(timelineBtn);
+         headerPanel.add(sessionBox, BorderLayout.EAST);
 
         activeProjectLabel = new JLabel();
         activeProjectLabel.setFont(
@@ -412,17 +434,71 @@ public class WorkspaceFrame extends JFrame implements ProjectObserver {
         );
 
         dialog.setContentPane(
-                new EditingPanel(
-                        active.getProjectId(),
-                        assetService,
-                        editService
-                )
-        );
+        new EditingPanel(
+                active.getProjectId(),
+                assetService,
+                compositionService,
+                editService
+        )
+);
 
         dialog.setSize(760, 460);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
+
+        refreshTable();
+        showSelectedDetails();
     }
+    // -----------------------------------------
+// OPEN TIMELINE & COMPOSITION - MEMBER 3
+// -----------------------------------------
+
+private void openTimeline() {
+
+    Project active =
+            ProjectSessionManager.getInstance()
+                    .getActiveProject();
+
+    if (active == null) {
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Open a project first.");
+
+        return;
+    }
+
+    JDialog dialog = new JDialog(
+            this,
+            "Timeline & Composition - "
+                    + active.getTitle(),
+            true
+    );
+
+    dialog.setContentPane(
+            new TimelinePanel(
+                    active.getProjectId(),
+                    assetImportService,
+                    compositionService
+            )
+    );
+
+    dialog.setSize(1050, 700);
+
+    dialog.setMinimumSize(
+            new Dimension(850, 550));
+
+    dialog.setDefaultCloseOperation(
+            JDialog.DISPOSE_ON_CLOSE);
+
+    dialog.setLocationRelativeTo(this);
+
+    dialog.setVisible(true);
+
+    refreshTable();
+
+    showSelectedDetails();
+}
 
     // -----------------------------------------
     // BUTTON STYLE
