@@ -296,6 +296,9 @@ public class CompositionService implements ClipLookup {
             case TEXT -> new TextClip(
                     asset.getId(),
                     startTime, duration, renderer);
+            case PDF -> new TextClip(
+                    asset.getId(),
+                    startTime, duration, renderer);
         };
     }
 

@@ -17,7 +17,8 @@ public class AssetImporterFactory {
                 new ImageImporter(),
                 new AudioImporter(),
                 new VideoImporter(),
-                new TextImporter()
+                new TextImporter(),
+                new PdfImporter()
         );
     }
 

@@ -59,7 +59,8 @@ public class Asset {
         IMAGE,
         AUDIO,
         VIDEO,
-        TEXT
+        TEXT,
+        PDF
     }
     @Override
     public String toString() {

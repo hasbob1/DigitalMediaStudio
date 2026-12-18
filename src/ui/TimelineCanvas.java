@@ -478,6 +478,8 @@ public class TimelineCanvas extends JPanel {
             case IMAGE -> new Color(56, 139, 253);
 
             case TEXT -> new Color(170, 115, 45);
+
+            case PDF -> new Color(220, 70, 70);
         };
     }
 
