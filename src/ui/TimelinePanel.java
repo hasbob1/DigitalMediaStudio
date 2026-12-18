@@ -10,6 +10,9 @@ import model.Layer;
 import service.AssetImportService;
 import service.CompositionService;
 
+import java.util.List;
+import java.util.Objects;
+
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.tree.*;
@@ -45,6 +48,9 @@ public class TimelinePanel extends JPanel {
 
     private static final Color BORDER_COLOR =
             new Color(60, 65, 80);
+
+    private static final Color ACCENT_RED =
+        new Color(180, 65, 80);        
 
     // =========================================
     // 2. SHARED SERVICES
@@ -94,7 +100,20 @@ public class TimelinePanel extends JPanel {
 
         setBorder(new EmptyBorder(14, 14, 14, 14));
 
-        add(createHeader(), BorderLayout.NORTH);
+        JPanel topSection = new JPanel(
+        new BorderLayout(0, 10));
+
+        topSection.setOpaque(false);
+
+        topSection.add(
+        createHeader(),
+        BorderLayout.NORTH);
+
+        topSection.add(
+        createToolbar(),
+        BorderLayout.SOUTH);
+
+        add(topSection, BorderLayout.NORTH);
 
         add(createMainContent(), BorderLayout.CENTER);
 
@@ -152,8 +171,7 @@ public class TimelinePanel extends JPanel {
                 "Refresh", ACCENT_PURPLE);
 
         refreshButton.addActionListener(
-                e -> refreshTree());
-
+        e -> refreshAndSelect(getSelectedObject()));
         header.add(refreshButton, BorderLayout.EAST);
 
         return header;
@@ -162,6 +180,59 @@ public class TimelinePanel extends JPanel {
     // =========================================
     // 6. MAIN CONTENT
     // =========================================
+
+// =========================================
+// COMPOSITION TOOLBAR
+// =========================================
+
+private JPanel createToolbar() {
+
+    JPanel toolbar = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 8, 8));
+
+    toolbar.setBackground(PANEL_DARK);
+
+    toolbar.setBorder(
+            new LineBorder(BORDER_COLOR, 1, true));
+
+    JButton addSceneButton = createButton(
+            "+ Scene", ACCENT_PURPLE);
+
+    JButton addTrackButton = createButton(
+            "+ Track", ACCENT_PURPLE);
+
+    JButton addLayerButton = createButton(
+            "+ Layer", ACCENT_PURPLE);
+
+    JButton addClipButton = createButton(
+            "+ Clip", ACCENT_TEAL);
+
+    JButton removeButton = createButton(
+            "Remove Selected", ACCENT_RED);
+
+    addSceneButton.addActionListener(
+            e -> handleAddScene());
+
+    addTrackButton.addActionListener(
+            e -> handleAddTrack());
+
+    addLayerButton.addActionListener(
+            e -> handleAddLayer());
+
+    addClipButton.addActionListener(
+            e -> handleAddClip());
+
+    removeButton.addActionListener(
+            e -> handleRemoveSelected());
+
+    toolbar.add(addSceneButton);
+    toolbar.add(addTrackButton);
+    toolbar.add(addLayerButton);
+    toolbar.add(addClipButton);
+    toolbar.add(removeButton);
+
+    return toolbar;
+}
 
     private JSplitPane createMainContent() {
 
@@ -208,7 +279,10 @@ public class TimelinePanel extends JPanel {
                 e -> showSelectedDetails());
 
         JScrollPane treeScroll =
-                new JScrollPane(compositionTree);
+        new JScrollPane(compositionTree);
+
+         treeScroll.setBackground(PANEL_DARK);
+        treeScroll.setViewportBorder(null);
 
         treeScroll.setBorder(
                 createCardBorder("Composition Tree"));
@@ -235,7 +309,10 @@ public class TimelinePanel extends JPanel {
         inspectorArea.setWrapStyleWord(true);
 
         JScrollPane inspectorScroll =
-                new JScrollPane(inspectorArea);
+        new JScrollPane(inspectorArea);
+
+inspectorScroll.setBackground(PANEL_DARK);
+inspectorScroll.setViewportBorder(null);
 
         inspectorScroll.setBorder(
                 createCardBorder("Inspector"));
@@ -258,7 +335,14 @@ public class TimelinePanel extends JPanel {
 
         splitPane.setBorder(null);
 
-        return splitPane;
+if (splitPane.getUI()
+        instanceof javax.swing.plaf.basic.BasicSplitPaneUI ui) {
+
+    ui.getDivider().setBackground(BG_DARK);
+    ui.getDivider().setBorder(null);
+}
+
+return splitPane;
     }
 
     // =========================================
@@ -433,6 +517,32 @@ public class TimelinePanel extends JPanel {
         return null;
     }
 
+    private Object getSelectedParentObject() {
+
+    DefaultMutableTreeNode selected =
+            (DefaultMutableTreeNode)
+                    compositionTree
+                            .getLastSelectedPathComponent();
+
+    if (selected == null) {
+        return null;
+    }
+
+    if (!(selected.getParent()
+            instanceof DefaultMutableTreeNode parent)) {
+
+        return null;
+    }
+
+    if (parent.getUserObject()
+            instanceof NodeData data) {
+
+        return data.value;
+    }
+
+    return null;
+}
+
     // =========================================
     // 11. SHOW SELECTED DETAILS
     // =========================================
@@ -588,6 +698,368 @@ public class TimelinePanel extends JPanel {
         inspectorArea.setCaretPosition(0);
     }
 
+    private void handleAddScene() {
+
+    String name = JOptionPane.showInputDialog(
+            this,
+            "Enter scene name:",
+            "New Scene");
+
+    if (name == null) {
+        return;
+    }
+
+    try {
+
+        Scene scene = compositionService.addScene(
+                projectId,
+                name);
+
+        refreshAndSelect(scene);
+
+        statusLabel.setText(
+                "Scene added: " + scene.getName());
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+    private void handleAddTrack() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Scene scene)) {
+
+        showError("Select a scene first.");
+
+        return;
+    }
+
+    String name = JOptionPane.showInputDialog(
+            this,
+            "Enter track name:",
+            "New Track");
+
+    if (name == null) {
+        return;
+    }
+
+    try {
+
+        Track track = compositionService.addTrack(
+                projectId,
+                scene.getId(),
+                name);
+
+        refreshAndSelect(track);
+
+        statusLabel.setText(
+                "Track added: " + track.getName());
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+private void handleAddClip() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Layer layer)) {
+
+        showError("Select a layer first.");
+
+        return;
+    }
+
+    List<Asset> assets =
+            assetService.listAssets(projectId);
+
+    if (assets.isEmpty()) {
+
+        showError(
+                "No imported assets found.\n"
+                + "Import an asset through the workspace first.");
+
+        return;
+    }
+
+    JComboBox<AssetOption> assetCombo =
+            new JComboBox<>();
+
+    for (Asset asset : assets) {
+
+        assetCombo.addItem(
+                new AssetOption(asset));
+    }
+
+    // Suggest a start time after the last clip.
+
+    double suggestedStart = 0;
+
+    for (Clip clip : layer.getClips()) {
+
+        suggestedStart = Math.max(
+                suggestedStart,
+                clip.getEndTime());
+    }
+
+    JTextField startField = new JTextField(
+            String.valueOf(suggestedStart));
+
+    JTextField durationField =
+            new JTextField("5.0");
+
+    JPanel form = new JPanel(
+            new GridLayout(0, 1, 6, 6));
+
+    form.add(new JLabel("Imported asset:"));
+    form.add(assetCombo);
+
+    form.add(new JLabel("Start time (seconds):"));
+    form.add(startField);
+
+    form.add(new JLabel("Duration (seconds):"));
+    form.add(durationField);
+
+    int result = JOptionPane.showConfirmDialog(
+            this,
+            form,
+            "Add Timeline Clip",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE);
+
+    if (result != JOptionPane.OK_OPTION) {
+        return;
+    }
+
+    AssetOption option =
+            (AssetOption) assetCombo.getSelectedItem();
+
+    if (option == null) {
+
+        showError("Select an asset.");
+
+        return;
+    }
+
+    try {
+
+        double startTime = Double.parseDouble(
+                startField.getText().trim());
+
+        double duration = Double.parseDouble(
+                durationField.getText().trim());
+
+        Clip clip = compositionService.addClip(
+                projectId,
+                layer.getId(),
+                option.asset.getId(),
+                startTime,
+                duration);
+
+        refreshAndSelect(clip);
+
+        statusLabel.setText(
+                "Clip added: " + option.asset.getName());
+
+    } catch (NumberFormatException e) {
+
+        showError("Enter valid numeric timing values.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+
+private void handleAddLayer() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Track track)) {
+
+        showError("Select a track first.");
+
+        return;
+    }
+
+    String name = JOptionPane.showInputDialog(
+            this,
+            "Enter layer name:",
+            "New Layer");
+
+    if (name == null) {
+        return;
+    }
+
+    try {
+
+        Layer layer = compositionService.addLayer(
+                projectId,
+                track.getId(),
+                name);
+
+        refreshAndSelect(layer);
+
+        statusLabel.setText(
+                "Layer added: " + layer.getName());
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+private void handleRemoveSelected() {
+
+    Object selected = getSelectedObject();
+
+    Object parent = getSelectedParentObject();
+
+    if (selected == null
+            || selected instanceof Composition) {
+
+        showError(
+                "Select a scene, track, layer or clip to remove.");
+
+        return;
+    }
+
+    String itemName;
+
+    if (selected instanceof Scene scene) {
+
+        itemName = "scene: " + scene.getName();
+
+    } else if (selected instanceof Track track) {
+
+        itemName = "track: " + track.getName();
+
+    } else if (selected instanceof Layer layer) {
+
+        itemName = "layer: " + layer.getName();
+
+    } else if (selected instanceof Clip clip) {
+
+        Asset asset = assetService.getAsset(
+                clip.getAssetId());
+
+        itemName = "clip: "
+                + (asset != null
+                ? asset.getName()
+                : clip.getId());
+
+    } else {
+
+        showError("Unsupported selection.");
+
+        return;
+    }
+
+    int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Remove " + itemName + "?\n"
+            + "Any nested timeline elements will also be removed.\n"
+            + "Original imported assets will be preserved.",
+            "Confirm Removal",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE);
+
+    if (confirm != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    try {
+
+        if (selected instanceof Scene scene) {
+
+            compositionService.removeScene(
+                    projectId,
+                    scene.getId());
+
+        } else if (selected instanceof Track track
+                && parent instanceof Scene scene) {
+
+            compositionService.removeTrack(
+                    projectId,
+                    scene.getId(),
+                    track.getId());
+
+        } else if (selected instanceof Layer layer
+                && parent instanceof Track track) {
+
+            compositionService.removeLayer(
+                    projectId,
+                    track.getId(),
+                    layer.getId());
+
+        } else if (selected instanceof Clip clip) {
+
+            compositionService.removeClip(
+                    projectId,
+                    clip.getId());
+
+        } else {
+
+            throw new IllegalArgumentException(
+                    "Invalid composition hierarchy.");
+        }
+
+        refreshAndSelect(parent);
+
+        statusLabel.setText(
+                "Removed " + itemName);
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+private void showError(String message) {
+
+    JOptionPane.showMessageDialog(
+            this,
+            message,
+            "Timeline Error",
+            JOptionPane.ERROR_MESSAGE);
+}
+private void refreshAndSelect(Object target) {
+
+    refreshTree();
+
+    if (target == null) {
+        return;
+    }
+
+    java.util.Enumeration<?> nodes =
+            rootNode.depthFirstEnumeration();
+
+    while (nodes.hasMoreElements()) {
+
+        DefaultMutableTreeNode node =
+                (DefaultMutableTreeNode)
+                        nodes.nextElement();
+
+        if (node.getUserObject()
+                instanceof NodeData data
+                && data.value == target) {
+
+            TreePath path = new TreePath(
+                    node.getPath());
+
+            compositionTree.setSelectionPath(path);
+
+            compositionTree.scrollPathToVisible(path);
+
+            return;
+        }
+    }
+}
+
     // =========================================
     // 12. BUTTON STYLING
     // =========================================
@@ -649,6 +1121,25 @@ public class TimelinePanel extends JPanel {
     // =========================================
     // 14. TREE NODE DATA
     // =========================================
+
+
+    private static class AssetOption {
+
+    private final Asset asset;
+
+    private AssetOption(Asset asset) {
+
+        this.asset = Objects.requireNonNull(asset);
+    }
+
+    @Override
+    public String toString() {
+
+        return "[" + asset.getType() + "] "
+                + asset.getName()
+                + " (" + asset.getId() + ")";
+    }
+}
 
     private static class NodeData {
 
