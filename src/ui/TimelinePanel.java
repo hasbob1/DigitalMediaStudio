@@ -50,7 +50,7 @@ public class TimelinePanel extends JPanel {
             new Color(60, 65, 80);
 
     private static final Color ACCENT_RED =
-        new Color(180, 65, 80);        
+        new Color(180, 65, 80);     
 
     // =========================================
     // 2. SHARED SERVICES
@@ -109,8 +109,17 @@ public class TimelinePanel extends JPanel {
         createHeader(),
         BorderLayout.NORTH);
 
-        topSection.add(
-        createToolbar(),
+        JPanel toolbars = new JPanel(
+        new GridLayout(2, 1, 0, 4));
+
+toolbars.setOpaque(false);
+
+toolbars.add(createToolbar());
+
+toolbars.add(createTimingToolbar());
+
+topSection.add(
+        toolbars,
         BorderLayout.SOUTH);
 
         add(topSection, BorderLayout.NORTH);
@@ -230,6 +239,54 @@ private JPanel createToolbar() {
     toolbar.add(addLayerButton);
     toolbar.add(addClipButton);
     toolbar.add(removeButton);
+
+    return toolbar;
+}
+private JPanel createTimingToolbar() {
+
+    JPanel toolbar = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 8, 8));
+
+    toolbar.setBackground(PANEL_DARK);
+
+    toolbar.setBorder(
+            new LineBorder(BORDER_COLOR, 1, true));
+
+    JButton moveButton = createButton(
+            "Move Clip", ACCENT_TEAL);
+
+    JButton trimButton = createButton(
+            "Trim Clip", ACCENT_TEAL);
+
+    JButton layerUpButton = createButton(
+            "Layer Up", ACCENT_PURPLE);
+
+    JButton layerDownButton = createButton(
+            "Layer Down", ACCENT_PURPLE);
+
+    JButton toggleLayerButton = createButton(
+            "Toggle Layer", ACCENT_PURPLE);
+
+    moveButton.addActionListener(
+            e -> handleMoveClip());
+
+    trimButton.addActionListener(
+            e -> handleTrimClip());
+
+    layerUpButton.addActionListener(
+            e -> handleReorderLayer(-1));
+
+    layerDownButton.addActionListener(
+            e -> handleReorderLayer(1));
+
+    toggleLayerButton.addActionListener(
+            e -> handleToggleLayer());
+
+    toolbar.add(moveButton);
+    toolbar.add(trimButton);
+    toolbar.add(layerUpButton);
+    toolbar.add(layerDownButton);
+    toolbar.add(toggleLayerButton);
 
     return toolbar;
 }
@@ -1019,6 +1076,247 @@ private void handleRemoveSelected() {
         showError(e.getMessage());
     }
 }
+
+private void handleTrimClip() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Clip clip)) {
+
+        showError("Select a clip first.");
+        return;
+    }
+
+    JTextField offsetField = new JTextField(
+            String.valueOf(clip.getSourceOffset()));
+
+    JTextField durationField = new JTextField(
+            String.valueOf(clip.getDuration()));
+
+    JPanel form = new JPanel(
+            new GridLayout(0, 1, 6, 6));
+
+    form.add(new JLabel("Source offset (seconds):"));
+    form.add(offsetField);
+
+    form.add(new JLabel("New duration (seconds):"));
+    form.add(durationField);
+
+    int result = JOptionPane.showConfirmDialog(
+            this,
+            form,
+            "Trim Clip",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE);
+
+    if (result != JOptionPane.OK_OPTION) {
+        return;
+    }
+
+    try {
+
+        double offset = Double.parseDouble(
+                offsetField.getText().trim());
+
+        double duration = Double.parseDouble(
+                durationField.getText().trim());
+
+        compositionService.trimClip(
+                projectId,
+                clip.getId(),
+                offset,
+                duration);
+
+        refreshAndSelect(clip);
+
+        statusLabel.setText(
+                "Clip trimmed successfully.");
+
+    } catch (NumberFormatException e) {
+
+        showError("Enter valid numeric timing values.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+private void handleReorderLayer(int direction) {
+
+    Object selected = getSelectedObject();
+
+    Object parent = getSelectedParentObject();
+
+    if (!(selected instanceof Layer layer)
+            || !(parent instanceof Track track)) {
+
+        showError("Select a layer first.");
+        return;
+    }
+
+    int currentIndex =
+            track.getLayers().indexOf(layer);
+
+    int newIndex = currentIndex + direction;
+
+    if (newIndex < 0
+            || newIndex >= track.getLayers().size()) {
+
+        showError(
+                "The layer cannot move further "
+                + "in this direction.");
+
+        return;
+    }
+
+    try {
+
+        compositionService.reorderLayer(
+                projectId,
+                track.getId(),
+                layer.getId(),
+                newIndex);
+
+        refreshAndSelect(layer);
+
+        statusLabel.setText(
+                "Layer reordered successfully.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+private void handleToggleLayer() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Layer layer)) {
+
+        showError("Select a layer first.");
+        return;
+    }
+
+    try {
+
+        boolean newState = !layer.isEnabled();
+
+        compositionService.setLayerEnabled(
+                projectId,
+                layer.getId(),
+                newState);
+
+        refreshAndSelect(layer);
+
+        statusLabel.setText(
+                "Layer "
+                + (newState ? "enabled." : "disabled."));
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+private void handleMoveClip() {
+
+    Object selected = getSelectedObject();
+
+    if (!(selected instanceof Clip clip)) {
+
+        showError("Select a clip first.");
+        return;
+    }
+
+    Object parent = getSelectedParentObject();
+
+    JComboBox<LayerOption> layerCombo =
+            new JComboBox<>();
+
+    Composition composition =
+            compositionService.getComposition(projectId);
+
+    for (Scene scene : composition.getScenes()) {
+
+        for (Track track : scene.getTracks()) {
+
+            for (Layer layer : track.getLayers()) {
+
+                LayerOption option = new LayerOption(
+                        layer,
+                        scene.getName() + " / "
+                        + track.getName() + " / "
+                        + layer.getName());
+
+                layerCombo.addItem(option);
+
+                if (layer == parent) {
+                    layerCombo.setSelectedItem(option);
+                }
+            }
+        }
+    }
+
+    JTextField startField = new JTextField(
+            String.valueOf(clip.getStartTime()));
+
+    JPanel form = new JPanel(
+            new GridLayout(0, 1, 6, 6));
+
+    form.add(new JLabel("Target layer:"));
+    form.add(layerCombo);
+
+    form.add(new JLabel("New start time (seconds):"));
+    form.add(startField);
+
+    int result = JOptionPane.showConfirmDialog(
+            this,
+            form,
+            "Move Clip",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE);
+
+    if (result != JOptionPane.OK_OPTION) {
+        return;
+    }
+
+    LayerOption option =
+            (LayerOption) layerCombo.getSelectedItem();
+
+    if (option == null) {
+
+        showError("Select a target layer.");
+        return;
+    }
+
+    try {
+
+        double newStartTime = Double.parseDouble(
+                startField.getText().trim());
+
+        compositionService.moveClip(
+                projectId,
+                clip.getId(),
+                option.layer.getId(),
+                newStartTime);
+
+        refreshAndSelect(clip);
+
+        statusLabel.setText(
+                "Clip moved successfully.");
+
+    } catch (NumberFormatException e) {
+
+        showError("Enter a valid numeric start time.");
+
+    } catch (IllegalArgumentException e) {
+
+        showError(e.getMessage());
+    }
+}
+
+
+
 private void showError(String message) {
 
     JOptionPane.showMessageDialog(
@@ -1121,7 +1419,27 @@ private void refreshAndSelect(Object target) {
     // =========================================
     // 14. TREE NODE DATA
     // =========================================
+    
+    private static class LayerOption {
 
+    private final Layer layer;
+
+    private final String label;
+
+    private LayerOption(
+            Layer layer,
+            String label) {
+
+        this.layer = Objects.requireNonNull(layer);
+        this.label = label;
+    }
+
+    @Override
+    public String toString() {
+
+        return label;
+    }
+}
 
     private static class AssetOption {
 
